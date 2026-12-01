@@ -182,3 +182,89 @@ list.map((p,i)=>'<div style="border-bottom:1px solid #bfa15e;padding:10px 0"><la
 };
 })();
 </script>
+
+<script>
+(function(){
+const previousRender=render;
+
+function list(s){
+db.simpleLists=db.simpleLists||{};
+return db.simpleLists[s]||(db.simpleLists[s]=[]);
+}
+
+window.mwListAdd=function(){
+const n=$('mwListName').value.trim();
+if(!n)return;
+list(section).push({
+name:n,
+date:$('mwListDate').value,
+done:false
+});
+save();
+render();
+};
+
+window.mwListEdit=function(i,k,v){
+if(k==='name'){
+v=v.trim();
+if(!v){render();return;}
+}
+list(section)[i][k]=v;
+save();
+render();
+};
+
+window.mwListDone=function(i,v){
+list(section)[i].done=v;
+save();
+render();
+};
+
+window.mwListDelete=function(i){
+if(confirm('Удалить дело?')){
+list(section).splice(i,1);
+save();
+render();
+}
+};
+
+render=function(){
+previousRender();
+if(section!==4&&section!==6)return;
+
+const panel=document.createElement('div');
+panel.className='panel';
+
+panel.innerHTML=
+'<h2>Список дел</h2>'+
+list(section).map((t,i)=>
+'<div style="border-bottom:1px solid #bfa15e;padding:10px 0">'+
+'<div class="line">'+
+'<input type="checkbox" '+(t.done?'checked':'')+
+' onchange="mwListDone('+i+',this.checked)">'+
+'<input style="flex:1;min-width:0;'+
+(t.done?'text-decoration:line-through;opacity:0.6;':'')+
+'" value="'+esc(t.name)+'" onchange="mwListEdit('+i+',\'name\',this.value)">'+
+'</div>'+
+'<div class="line">'+
+'<input type="date" value="'+esc(t.date||'')+
+'" onchange="mwListEdit('+i+',\'date\',this.value)">'+
+'<button onclick="mwListEdit('+i+',\'date\',\'\')">Без даты</button>'+
+'<button onclick="mwListDelete('+i+')">Удалить</button>'+
+'</div></div>'
+).join('')+
+'<h3>Добавить дело</h3>'+
+'<input id="mwListName" style="width:100%" placeholder="Название дела">'+
+'<label>Дата (необязательно)</label>'+
+'<input id="mwListDate" type="date">'+
+'<div class="line"><button onclick="mwListAdd()">Добавить</button></div>';
+
+const heading=$('page').querySelector('h2');
+heading.insertAdjacentElement('afterend',panel);
+
+const schedule=document.createElement('h2');
+schedule.textContent='Запланированные дела';
+panel.insertAdjacentElement('afterend',schedule);
+};
+})();
+</script>
