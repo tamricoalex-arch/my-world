@@ -369,3 +369,136 @@ $('page').appendChild(panel);
 };
 })();
 </script>
+
+<script>
+(function(){
+const previousRender=render;
+const previousRefresh=refresh;
+
+function dailyItems(){
+const result=[];
+const date=today();
+const day=new Date().getDay();
+
+db.tasks.forEach((t,i)=>{
+if(!due(t))return;
+result.push({
+name:t.name,
+time:t.time||'',
+source:names[t.section]||'Мой день',
+done:!!t.done?.[date],
+action:'toggle('+i+',this.checked)'
+});
+});
+
+beautyNames.forEach((name,i)=>{
+const b=(db.beauty||{})[i];
+if(!b||!(b.days||[]).includes(day))return;
+const time=b.times&&Object.prototype.hasOwnProperty.call(b.times,day)
+?b.times[day]:(b.time||'');
+result.push({
+name:name,
+time:time,
+source:'Красота и тело',
+done:!!b.marks?.[date],
+action:'beautyMark('+i+',this.checked)'
+});
+});
+
+[4,6].forEach(s=>{
+const list=(db.simpleLists||{})[s]||[];
+list.forEach((t,i)=>{
+if(t.date!==date)return;
+result.push({
+name:t.name,
+time:'',
+source:names[s],
+done:!!t.done,
+action:'mwDailyListMark('+s+','+i+',this.checked)'
+});
+});
+});
+
+return result.sort((a,b)=>
+(a.time||'99:99').localeCompare(b.time||'99:99')
+);
+}
+
+window.mwDailyListMark=function(s,i,v){
+db.simpleLists[s][i].done=v;
+save();
+render();
+};
+
+function dailyRow(t){
+return '<div class="panel">'+
+'<label style="display:flex;align-items:center;gap:8px;'+
+(t.done?'text-decoration:line-through;opacity:0.6;':'')+
+'"><input type="checkbox" '+
+(t.done?'checked':'')+
+' onchange="'+t.action+'">'+
+'<span>'+(t.time?'<b>'+esc(t.time)+'</b> — ':'')+
+esc(t.name)+'</span></label>'+
+'<small>'+esc(t.source)+'</small></div>';
+}
+
+render=function(){
+previousRender();
+if(section!==0)return;
+
+const page=$('page');
+const form=$('tn')?.closest('.panel');
+if(!form)return;
+
+Array.from(page.querySelectorAll('.panel')).forEach(p=>{
+if(p!==form)p.remove();
+});
+
+const items=dailyItems();
+const timed=items.filter(t=>t.time);
+const untimed=items.filter(t=>!t.time);
+
+const schedule=document.createElement('div');
+schedule.id='mwDailySchedule';
+schedule.innerHTML=
+'<h2>Расписание на сегодня</h2>'+
+'<p>'+new Date().toLocaleDateString('ru-RU',{
+weekday:'long',day:'numeric',month:'long',year:'numeric'
+})+'</p>'+
+(timed.length?timed.map(dailyRow).join(''):
+'<div class="panel">Нет дел с указанием времени</div>')+
+'<h2>Дела без указания времени</h2>'+
+(untimed.length?untimed.map(dailyRow).join(''):
+'<div class="panel">Нет запланированных дел</div>');
+
+page.appendChild(schedule);
+};
+
+refresh=function(){
+previousRefresh();
+const pending=dailyItems().filter(t=>!t.done);
+$('pending').innerHTML=pending.map(t=>
+'<div>'+(t.time?esc(t.time)+' — ':'')+
+esc(t.name)+'</div>'
+).join('')||'Нет невыполненных дел';
+};
+
+let lastDate=today();
+
+function checkNewDay(){
+refresh();
+if(lastDate!==today()){
+lastDate=today();
+if(section===0&&!$('page').hidden)render();
+}
+}
+
+setInterval(checkNewDay,30000);
+
+document.addEventListener('visibilitychange',()=>{
+if(!document.hidden)checkNewDay();
+});
+
+refresh();
+})();
+</script>
