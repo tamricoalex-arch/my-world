@@ -268,3 +268,104 @@ panel.insertAdjacentElement('afterend',schedule);
 };
 })();
 </script>
+
+<script>
+(function(){
+const previousRender=render;
+const loanKey='myworld-loan-schedule-v1';
+
+window.backup=function(){
+const data={
+format:'myworld-backup-v2',
+db:db,
+loans:localStorage.getItem(loanKey),
+design:localStorage.getItem('myworld-design')
+};
+const url=URL.createObjectURL(new Blob(
+[JSON.stringify(data,null,2)],
+{type:'application/json'}
+));
+const a=document.createElement('a');
+a.href=url;
+a.download='myworld-backup.json';
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+
+window.mwImport=function(input){
+const file=input.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const data=JSON.parse(reader.result);
+const restored=data.format==='myworld-backup-v2'
+?data.db:data;
+
+if(!restored||
+!Array.isArray(restored.tasks)||
+!Array.isArray(restored.expenses)||
+!Array.isArray(restored.points)||
+!restored.marks||
+typeof restored.budget!=='number'){
+throw new Error('Неверный формат');
+}
+
+if(!confirm('Восстановить данные из файла? Текущие записи будут заменены.')){
+input.value='';
+return;
+}
+
+localStorage.setItem(
+'myworld-before-import',
+JSON.stringify(db)
+);
+localStorage.setItem(
+'myworld-v1',
+JSON.stringify(restored)
+);
+
+if(data.format==='myworld-backup-v2'){
+if(typeof data.loans==='string')
+localStorage.setItem(loanKey,data.loans);
+if(typeof data.design==='string')
+localStorage.setItem('myworld-design',data.design);
+}
+
+db=restored;
+alert('Данные восстановлены');
+location.reload();
+}catch(e){
+alert('Не удалось полностью восстановить данные. Проверь файл и свободное место.');
+}
+};
+reader.readAsText(file);
+};
+
+window.mwUpdate=function(){
+const url=new URL(location.href);
+url.searchParams.set('update',Date.now());
+location.replace(url.href);
+};
+
+render=function(){
+previousRender();
+if(section!==10)return;
+
+const panel=document.createElement('div');
+panel.className='panel';
+panel.innerHTML=
+'<h3>Сохранение данных</h3>'+
+'<p>Восстановление записей из резервной копии.</p>'+
+'<button onclick="document.getElementById(\'mwImportFile\').click()">Импорт данных</button>'+
+'<input id="mwImportFile" type="file" accept=".json,application/json" hidden onchange="mwImport(this)">'+
+'<hr><h3>Обновление приложения</h3>'+
+'<button onclick="mwUpdate()">Обновить приложение</button>'+
+'<p>Перед обновлением рекомендуется экспортировать данные.</p>';
+
+$('page').appendChild(panel);
+};
+})();
+</script>
