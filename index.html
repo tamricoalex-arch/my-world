@@ -48,3 +48,12 @@ w.textContent=(k===0?'☀️':k<=2?'🌤':k<=48?'☁️':k>=95?'⛈️':'🌧️
 updateWeather();
 setInterval(updateWeather,900000);
 </script>
+<script>
+const bookRender=render;
+render=function(){
+bookRender();
+if(section===5){
+$('page').innerHTML='<button onclick="home()">← Главная</button><h2>Сказки Волшебного леса</h2><div class="panel"><a href="shortcuts://run-shortcut?name='+encodeURIComponent('Открыть папку')+'">📁 Рабочая папка</a></div><div class="panel"><a href="https://www.canva.com/">🎨 Canva</a></div><h3>Дела по книге</h3>'+tasks();
+}
+};
+</script>
