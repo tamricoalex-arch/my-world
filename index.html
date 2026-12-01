@@ -502,3 +502,64 @@ if(!document.hidden)checkNewDay();
 refresh();
 })();
 </script>
+
+<script>
+(function(){
+const previousRender=render;
+const previousDue=due;
+const previousAddTask=addTask;
+
+due=function(t){
+if(!t.date&&t.repeat!=='daily'&&t.repeat!=='weekly'){
+return false;
+}
+if(t.date&&t.date>today()){
+return false;
+}
+return previousDue(t);
+};
+
+render=function(){
+previousRender();
+
+const dateField=$('td');
+if(dateField&&section!==0){
+dateField.value='';
+dateField.removeAttribute('required');
+}
+};
+
+addTask=function(){
+const name=$('tn');
+const date=$('td');
+const time=$('tt');
+const repeat=$('tr');
+
+if(!name||!name.value.trim())return;
+
+if(!date.value&&repeat.value==='weekly'){
+alert('Выберите дату для определения дня недели.');
+return;
+}
+
+if(!date.value&&repeat.value==='once'&&section!==0){
+db.tasks.push({
+name:name.value.trim(),
+date:'',
+time:time.value||'',
+repeat:'once',
+days:[],
+section:section,
+done:{}
+});
+save();
+render();
+return;
+}
+
+previousAddTask();
+};
+
+refresh();
+})();
+</script>
