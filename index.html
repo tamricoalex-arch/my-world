@@ -58,3 +58,38 @@ $('page').innerHTML='<button onclick="home()">← Главная</button><h2>С�
 };
 </script>
 <link rel="apple-touch-icon" href="./318B3233-53C8-4D26-A17C-7194BA4D12C9.png">
+
+<script>
+(function(){
+const oldRender=render;
+const loans=[
+{sum:7000,pay:621.16,y:2026,m:8,n:12,done:3},
+{sum:8500,pay:524.37,y:2026,m:10,n:18,done:1}
+];
+const key='myworld-loan-schedule-v1';
+let marks;
+try{marks=JSON.parse(localStorage.getItem(key));}catch(e){}
+if(!Array.isArray(marks))marks=loans.map(l=>Array.from({length:l.n},(_,i)=>i<l.done));
+const money=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪';
+window.mwLoanMark=function(j,i,v){
+marks[j][i]=v;
+localStorage.setItem(key,JSON.stringify(marks));
+render();
+};
+render=function(){
+oldRender();
+if(section!==3)return;
+const page=document.getElementById('page');
+const panels=Array.from(page.querySelectorAll('.panel'));
+const first=panels.find(p=>p.textContent.trim().startsWith('Ссуды: пока не заполнены'));
+if(!first)return;
+const second=panels.find(p=>p!==first&&p.textContent.includes('621,16')&&p.textContent.includes('524,37'));
+if(second)second.remove();
+first.outerHTML='<div class="panel"><b>Всего в месяц: '+money(1145.53)+'</b></div>'+loans.map((l,j)=>{
+const paid=marks[j].filter(Boolean).length;
+const left=l.n-paid;
+return '<div class="panel"><h3>Ссуда № '+(j+1)+' — '+l.sum.toLocaleString('ru-RU')+' ₪</h3>Платёж: '+money(l.pay)+'<p>Оплачено: '+paid+' из '+l.n+'<br><b>Осталось платежей: '+left+'</b></p><div style="background:#ded8c5;height:10px;border-radius:8px;overflow:hidden"><div style="background:#527b50;height:100%;width:'+(paid/l.n*100)+'%"></div></div><hr>'+marks[j].map((v,i)=>'<label style="display:flex;align-items:center;gap:8px;color:'+(v?'#38733c':'#183b25')+'"><input type="checkbox" '+(v?'checked':'')+' onchange="mwLoanMark('+j+','+i+',this.checked)"><span>'+new Date(l.y,l.m+i,10).toLocaleDateString('ru-RU')+'</span><span style="margin-left:auto">'+money(l.pay)+'</span></label>').join('')+'<hr>Осталось по графику:<br><b>≈ '+money(left*l.pay)+'</b></div>';
+}).join('');
+};
+})();
+</script>
