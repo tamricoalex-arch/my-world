@@ -10,3 +10,41 @@ const names=['Мой день','Красота и тело','Духовный м
 if(!db.tripDate)db.tripDate='2026-12-15';
 refresh();
 </script>
+<script>
+const beautyNames=['Гимнастика для лица','Спорт — верхняя часть тела','Спорт — нижняя часть тела','Йога — 10 минут','Уход за волосами','Автозагар','Дополнительный уход'];
+const oldRender=render;
+render=function(){
+oldRender();
+if(section===1){
+db.beauty=db.beauty||{};
+$('page').innerHTML='<button onclick="home()">← Главная</button><h2>Красота и тело</h2>'+beautyNames.map((n,i)=>{
+let b=db.beauty[i]||{},m=b.marks||{};
+return '<div class="panel"><h3>'+n+'</h3><label>Время <input type="time" value="'+(b.time||'')+'" onchange="beautySet('+i+',this.value)"></label><div>'+['Вс','Пн','Вт','Ср','Чт','Пт','Сб'].map((d,j)=>'<label style="display:inline-block;margin:4px"><input type="checkbox" '+((b.days||[]).includes(j)?'checked':'')+' onchange="beautyDay('+i+','+j+',this.checked)">'+d+'</label>').join('')+'</div><label><input type="checkbox" '+(m[today()]?'checked':'')+' onchange="beautyMark('+i+',this.checked)"> Выполнено сегодня</label><details><summary>История и статистика</summary>Всего выполнено: '+Object.values(m).filter(Boolean).length+'<p>'+Object.keys(m).filter(k=>m[k]).sort().reverse().join('<br>')+'</p></details></div>';
+}).join('');
+}
+if(section===3){
+$('page').innerHTML=$('page').innerHTML.replace(/Карта 1/g,'46-26').replace(/Карта 2/g,'72-23');
+if($('ec')){
+$('ec').options[0].value='Карта 1';
+$('ec').options[1].value='Карта 2';
+}
+if(tab===2)$('page').innerHTML+='<div class="panel">Ссуда 7 500 ₪ — 621,16 ₪ в месяц.<hr>Ссуда 8 500 ₪ — 524,37 ₪ в месяц.<hr>Всего: 1 145,53 ₪ в месяц.</div>';
+}
+};
+function beautyItem(i){db.beauty=db.beauty||{};return db.beauty[i]||(db.beauty[i]={days:[],marks:{}})}
+function beautySet(i,v){beautyItem(i).time=v;save()}
+function beautyDay(i,j,v){let b=beautyItem(i);b.days=(b.days||[]).filter(x=>x!==j);if(v)b.days.push(j);save()}
+function beautyMark(i,v){let b=beautyItem(i);b.marks=b.marks||{};b.marks[today()]=v;save();render()}
+async function updateWeather(){
+let w=document.querySelector('.live:not([id])');
+if(!w)return;
+try{
+let r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=32.03&longitude=34.89&current=temperature_2m,weather_code');
+let c=(await r.json()).current;
+let k=c.weather_code;
+w.textContent=(k===0?'☀️':k<=2?'🌤':k<=48?'☁️':k>=95?'⛈️':'🌧️')+' '+Math.round(c.temperature_2m)+'°C';
+}catch(e){w.textContent='— °C'}
+}
+updateWeather();
+setInterval(updateWeather,900000);
+</script>
