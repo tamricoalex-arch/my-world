@@ -93,3 +93,92 @@ return '<div class="panel"><h3>Ссуда № '+(j+1)+' — '+l.sum.toLocaleStri
 };
 })();
 </script>
+
+<script>
+(function(){
+const previousRender=render;
+const days=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+
+window.mwBeautyTime=function(i,j,v){
+const b=beautyItem(i);
+b.times=b.times||{};
+b.times[j]=v;
+save();
+};
+
+function payments(){
+if(!Array.isArray(db.requiredPayments))db.requiredPayments=[];
+return db.requiredPayments;
+}
+
+window.mwAddPayment=function(){
+const n=$('mwPaymentName').value.trim();
+const a=$('mwPaymentAmount').value;
+if(!n||a===''||!Number.isFinite(+a)||+a<0){
+alert('Введите название и сумму');
+return;
+}
+payments().push({name:n,amount:+a});
+save();
+render();
+};
+
+window.mwEditPayment=function(i,k,v){
+if(k==='amount'){
+if(v===''||!Number.isFinite(+v)||+v<0){
+render();
+return;
+}
+v=+v;
+}else{
+v=v.trim();
+if(!v){render();return;}
+}
+payments()[i][k]=v;
+save();
+render();
+};
+
+window.mwDeletePayment=function(i){
+if(confirm('Удалить обязательный платёж?')){
+payments().splice(i,1);
+save();
+render();
+}
+};
+
+render=function(){
+previousRender();
+
+if(section===1){
+const panels=$('page').querySelectorAll('.panel');
+panels.forEach((p,i)=>{
+if(i>=beautyNames.length)return;
+const b=beautyItem(i);
+const oldTime=p.querySelector('input[type="time"]');
+if(!oldTime)return;
+const oldLabel=oldTime.closest('label');
+const dayBox=oldLabel.nextElementSibling;
+const box=document.createElement('div');
+box.innerHTML='<p><b>Расписание на неделю</b></p>'+days.map((d,j)=>{
+const active=(b.days||[]).includes(j);
+const time=b.times&&Object.prototype.hasOwnProperty.call(b.times,j)?b.times[j]:(active?b.time||'':'');
+return '<div class="line"><label style="flex:1"><input type="checkbox" '+(active?'checked':'')+' onchange="beautyDay('+i+','+j+',this.checked)"> '+d+'</label><input type="time" aria-label="'+d+'" value="'+esc(time)+'" onchange="mwBeautyTime('+i+','+j+',this.value)"></div>';
+}).join('');
+oldLabel.replaceWith(box);
+if(dayBox)dayBox.remove();
+});
+}
+
+if(section===3&&tab===1){
+const list=payments();
+const total=list.reduce((s,p)=>s+Number(p.amount||0),0);
+$('page').innerHTML='<button onclick="home()">← Главная</button><h2>Финансы</h2>'+tabs(['Таблица','Обязательные','Ссуды'])+
+'<div class="panel"><h3>Обязательные платежи</h3>'+
+list.map((p,i)=>'<div style="border-bottom:1px solid #bfa15e;padding:10px 0"><label>Название<input style="width:100%" value="'+esc(p.name)+'" onchange="mwEditPayment('+i+',\'name\',this.value)"></label><label>Сумма, ₪ <input type="number" min="0" step="0.01" value="'+p.amount+'" onchange="mwEditPayment('+i+',\'amount\',this.value)"></label><button onclick="mwDeletePayment('+i+')">Удалить</button></div>').join('')+
+'<h3>Всего: '+total.toFixed(2)+' ₪</h3></div>'+
+'<div class="panel"><h3>Добавить платёж</h3><label>Название<input id="mwPaymentName" style="width:100%" placeholder="Название платежа"></label><label>Сумма, ₪ <input id="mwPaymentAmount" type="number" min="0" step="0.01" placeholder="Сумма"></label><button onclick="mwAddPayment()">Добавить</button></div>';
+}
+};
+})();
+</script>
