@@ -626,3 +626,78 @@ clean();
 save();
 })();
 </script>
+
+<script>
+(function(){
+window.mwQuestMark=function(k,v){
+db.marks[k]=v;
+save();
+render();
+};
+
+quest=function(){
+const n=new Date(+month.slice(0,4),+month.slice(5),0).getDate();
+const cs=['Канон','Акафист','Розарий','Род'];
+const s=[0,0,0,0];
+let service=0,communion=0;
+
+function check(k){
+return '<input type="checkbox" '+
+(db.marks[k]?'checked':'')+
+' onchange="mwQuestMark(\''+k+'\',this.checked)">';
+}
+
+let rows='';
+for(let i=1;i<=n;i++){
+const base=month+'-'+i+'-';
+rows+='<tr><td>'+i+'</td>';
+
+for(let j=0;j<4;j++){
+if(db.marks[base+j])s[j]++;
+rows+='<td>'+check(base+j)+'</td>';
+}
+
+if(db.marks[base+'4'])service++;
+if(db.marks[base+'communion'])communion++;
+
+rows+='<td style="white-space:nowrap">'+
+check(base+'4')+'1 '+
+check(base+'communion')+'2</td></tr>';
+}
+
+const special=service*1200+communion*1700;
+const total=s.reduce((a,v,j)=>
+a+v*Number(db.points[j]||0),0)+special;
+
+return '<div class="panel">'+
+'<input type="month" value="'+month+
+'" onchange="month=this.value;render()">'+
+'<table><tr><th>Число</th>'+
+cs.map(c=>'<th>'+c+'</th>').join('')+
+'<th>Служение, исповедь, причастие</th></tr>'+
+rows+
+'<tr><th>Итого дней</th>'+
+s.map(v=>'<td>'+v+'</td>').join('')+
+'<td>1: '+service+'<br>2: '+communion+'</td></tr>'+
+'<tr><th>Баллы</th>'+
+s.map((v,j)=>'<td>'+v*Number(db.points[j]||0)+'</td>').join('')+
+'<td>'+special+'</td></tr>'+
+'<tr><th>Всего</th><td colspan="5"><b>'+
+total.toLocaleString('ru-RU')+
+'</b></td></tr></table>'+
+'<p>1 — Служение: 1200 баллов</p>'+
+'<p>2 — Исповедь и причастие: 1700 баллов</p>'+
+'<hr>Служение: '+service+' — '+service*1200+' баллов'+
+'<br>Исповедь и причастие: '+communion+
+' — '+communion*1700+' баллов'+
+'<h3>Всего: '+total.toLocaleString('ru-RU')+' баллов</h3>'+
+'<p>Баллы за остальные практики:</p>'+
+cs.map((c,j)=>'<label>'+c+
+' <input type="number" min="0" value="'+
+db.points[j]+
+'" onchange="db.points['+j+
+']=+this.value;save();render()"></label>').join('')+
+'</div>';
+};
+})();
+</script>
