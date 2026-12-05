@@ -779,3 +779,20 @@ render();
 };
 })();
 </script>
+
+<script>
+(function(){
+const previousDue=due;
+
+due=function(t){
+if(!t.date&&
+t.repeat!=='daily'&&
+t.repeat!=='weekly'){
+return false;
+}
+return previousDue(t);
+};
+
+refresh();
+})();
+</script>
