@@ -701,3 +701,81 @@ db.points[j]+
 };
 })();
 </script>
+
+<script>
+(function(){
+const previousTasks=tasks;
+const previousAddTask=addTask;
+
+function spiritualType(){
+return tab===2?'course':'practice';
+}
+
+tasks=function(){
+if(section!==2)return previousTasks();
+
+const type=spiritualType();
+
+const ts=db.tasks.map((t,i)=>({...t,i}))
+.filter(t=>t.section===2&&
+(t.spiritualType||'practice')===type);
+
+return ts.map(t=>
+'<div class="panel">'+
+'<label><input type="checkbox" '+
+(t.done?.[today()]?'checked':'')+
+' onchange="toggle('+t.i+',this.checked)"> '+
+esc(t.time||'')+' '+esc(t.name)+'</label>'+
+'<small>'+esc(t.date||'')+
+(t.repeat==='daily'?' ежедневно':'')+
+'</small> <button onclick="removeTask('+t.i+
+')">Удалить</button></div>'
+).join('')+
+'<div class="panel">'+
+'<input id="tn" placeholder="Название дела">'+
+'<div class="line">'+
+'<input id="td" type="date">'+
+'<input id="tt" type="time"></div>'+
+'<select id="tr">'+
+'<option value="once">Один раз</option>'+
+'<option value="daily">Ежедневно</option>'+
+'<option value="weekly">По дню недели выбранной даты</option>'+
+'</select>'+
+'<button onclick="addTask()">Добавить</button>'+
+'</div>';
+};
+
+addTask=function(){
+if(section!==2){
+previousAddTask();
+return;
+}
+
+const name=$('tn').value.trim();
+const date=$('td').value;
+const time=$('tt').value;
+const repeat=$('tr').value;
+
+if(!name)return;
+
+if(repeat==='weekly'&&!date){
+alert('Выберите дату для определения дня недели.');
+return;
+}
+
+db.tasks.push({
+name:name,
+date:date,
+time:time,
+repeat:repeat,
+days:date?[new Date(date+'T12:00:00').getDay()]:[],
+section:2,
+spiritualType:spiritualType(),
+done:{}
+});
+
+save();
+render();
+};
+})();
+</script>
