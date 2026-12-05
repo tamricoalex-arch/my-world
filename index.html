@@ -563,3 +563,66 @@ previousAddTask();
 refresh();
 })();
 </script>
+
+<script>
+(function(){
+const oldRender=render;
+const oldDue=due;
+const repeat=t=>t.repeat==='daily'||t.repeat==='weekly';
+
+function clean(){
+db.tasks=db.tasks.filter(t=>
+repeat(t)||!Object.values(t.done||{}).some(Boolean)
+);
+for(const s of [4,6]){
+if(db.simpleLists?.[s]){
+db.simpleLists[s]=db.simpleLists[s].filter(t=>!t.done);
+}
+}
+}
+
+due=function(t){
+if(repeat(t))return oldDue(t);
+return !t.date||t.date<=today();
+};
+
+toggle=function(i,v){
+const t=db.tasks[i];
+if(!t)return;
+if(v&&!repeat(t)){
+db.tasks.splice(i,1);
+}else{
+t.done=v?{[today()]:true}:{};
+}
+save();
+render();
+};
+
+window.mwListDone=function(i,v){
+if(v)db.simpleLists[section].splice(i,1);
+save();
+render();
+};
+
+window.mwDailyListMark=function(s,i,v){
+if(v)db.simpleLists[s].splice(i,1);
+save();
+render();
+};
+
+render=function(){
+oldRender();
+if(section===0){
+const schedule=$('mwDailySchedule');
+if(schedule){
+schedule.querySelectorAll('input[type="checkbox"]:checked').forEach(el=>{
+el.closest('.panel')?.remove();
+});
+}
+}
+};
+
+clean();
+save();
+})();
+</script>
