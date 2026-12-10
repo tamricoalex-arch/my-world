@@ -796,3 +796,206 @@ return previousDue(t);
 refresh();
 })();
 </script>
+
+<script>
+(function(){
+const previousFinance = finance;
+const previousOpen = openPage;
+const previousRender = render;
+
+function period(d){
+  const a = d.split('-').map(Number);
+  const t = new Date(a[0],a[1]-1-(a[2]<10?1:0),10,12);
+  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
+}
+
+function next(k){
+  const a = k.split('-').map(Number);
+  const d = new Date(a[0],a[1],10,12);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+
+let selected = period(today());
+let last = selected;
+
+function init(){
+  if(!db.financeBudgets){
+    db.financeBudgets = {
+      '2026-11': Number(db.budget)||0
+    };
+    save();
+  }
+}
+
+function rows(){
+  return (db.expenses||[])
+    .map((e,i)=>({e,i}))
+    .filter(x=>period(x.e.d||'2026-11-10')===selected);
+}
+
+window.mwFinanceSelect = function(k){
+  selected=k;
+  render();
+};
+
+window.mwFinanceBudget = function(v){
+  init();
+  if(v===''){
+    delete db.financeBudgets[selected];
+  }else{
+    db.financeBudgets[selected]=Number(v)||0;
+  }
+  save();
+  render();
+};
+
+window.mwFinanceDelete = function(i){
+  if(confirm('Удалить расход?')){
+    db.expenses.splice(i,1);
+    save();
+    render();
+  }
+};
+
+expense = function(){
+  const a=Number($('ea').value);
+  const d=$('ed').value;
+
+  if(!Number.isFinite(a)||a<=0||!d)return;
+
+  if(period(d)!==selected){
+    alert('Дата расхода должна относиться к выбранному периоду.');
+    return;
+  }
+
+  db.expenses.push({
+    n:$('en').value,
+    d:d,
+    a:a,
+    c:$('ec').value,
+    m:$('em').checked
+  });
+
+  save();
+  render();
+};
+
+finance = function(){
+  if(tab!==0)return previousFinance();
+
+  init();
+
+  const list=rows();
+  const b=db.financeBudgets[selected];
+
+  const rem=(Number(b)||0)-
+    list.filter(x=>!x.e.m)
+    .reduce((s,x)=>s+Number(x.e.a),0);
+
+  const keys=[...new Set([
+    selected,
+    period(today()),
+    '2026-11',
+    ...Object.keys(db.financeBudgets),
+    ...(db.expenses||[]).map(e=>
+      period(e.d||'2026-11-10'))
+  ])].sort().reverse();
+
+  const label=k=>
+    '10.'+k.slice(5)+'.'+k.slice(0,4)+
+    ' — 10.'+next(k).slice(5)+'.'+next(k).slice(0,4);
+
+  const cards=['Карта 1','Карта 2'];
+
+  return '<div class="panel">'+
+
+  '<label>Финансовый период '+
+  '<select onchange="mwFinanceSelect(this.value)">'+
+  keys.map(k=>
+    '<option value="'+k+'" '+
+    (k===selected?'selected':'')+'>'+
+    label(k)+'</option>'
+  ).join('')+
+  '</select></label>'+
+
+  '<label>Свободно на начало периода '+
+  '<input type="number" step="0.01" value="'+
+  (b??'')+
+  '" onchange="mwFinanceBudget(this.value)">'+
+  '</label>'+
+
+  '<table><tr><th>Дата / расход</th>'+
+  '<th>Карта 1</th><th>Карта 2</th></tr>'+
+
+  list.map(({e,i})=>
+    '<tr><td>'+esc(e.d)+' '+esc(e.n)+
+    ' <button onclick="mwFinanceDelete('+i+')">×</button></td>'+
+    cards.map(c=>
+      '<td class="'+(e.m?'green':'')+'">'+
+      (e.c===c?Number(e.a).toFixed(2):'—')+
+      '</td>'
+    ).join('')+'</tr>'
+  ).join('')+
+
+  '<tr><th>Итого</th>'+
+  cards.map(c=>
+    '<td>'+
+    list.filter(x=>x.e.c===c)
+    .reduce((s,x)=>s+Number(x.e.a),0)
+    .toFixed(2)+'</td>'
+  ).join('')+
+  '</tr></table>'+
+
+  '<h2 class="'+(rem>=0?'green':'red')+'">'+
+  'Остаток '+(b===undefined?'—':rem.toFixed(2)+' ₪')+
+  '</h2>'+
+
+  '<input id="en" placeholder="Расход">'+
+
+  '<input id="ed" type="date" value="'+
+  (selected===period(today())?today():selected+'-10')+'">'+
+
+  '<input id="ea" type="number" step="0.01" placeholder="Сумма">'+
+
+  '<select id="ec">'+
+  '<option>Карта 1</option>'+
+  '<option>Карта 2</option>'+
+  '</select>'+
+
+  '<label><input id="em" type="checkbox"> '+
+  'Обязательный расход</label>'+
+
+  '<button onclick="expense()">Записать</button>'+
+  '</div>';
+};
+
+openPage = function(i){
+  if(i===3)selected=period(today());
+  return previousOpen(i);
+};
+
+render = function(){
+  const now=period(today());
+  if(now!==last){
+    last=now;
+    selected=now;
+  }
+  return previousRender();
+};
+
+function tick(){
+  if(period(today())!==last){
+    last=period(today());
+    selected=last;
+    if(section===3&&!$('page').hidden)render();
+  }
+}
+
+setInterval(tick,30000);
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)tick();
+});
+
+})();
+</script>
