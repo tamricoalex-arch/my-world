@@ -43,7 +43,7 @@ jobs:
           test -z "$(git log --all --format=%H -- "$target")"
           echo "CHECK PASSED: all current files unchanged"
           if [ "$APPLY" = "true" ]; then
-            git remote add origin "$url"
+            git remote set-url origin "$url" || git remote add origin "$url"
             git push --force-with-lease=refs/heads/main:"$old" origin HEAD:refs/heads/main
             echo "HISTORY CLEANED"
           else
