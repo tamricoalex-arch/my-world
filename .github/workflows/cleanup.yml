@@ -1,0 +1,51 @@
+name: Safe history cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply cleanup
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APPLY: ${{ inputs.apply }}
+    steps:
+      - name: Check and clean history
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "tamricoalex-arch/my-world"
+          test "$GITHUB_REF" = "refs/heads/main"
+          gh auth setup-git
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          git clone --branch main "$url" repo
+          cd repo
+          test "$(git ls-remote --heads --tags origin | cut -f2)" = "refs/heads/main"
+          test -z "$(git ls-remote origin 'refs/pull/*')"
+          old=$(git rev-parse HEAD)
+          tree=$(git rev-parse HEAD^{tree})
+          target=$(git -c core.quotepath=false log --all --format= --name-only -- '*.json' | python3 -c 'import sys,unicodedata as u; s={p.strip("\n") for p in sys.stdin if u.normalize("NFC",p.strip("\n"))=="Мой мир последний .json"}; assert len(s)==1; print(s.pop())')
+          test ! -f "$target"
+          test -f index.html
+          python3 -m venv "$RUNNER_TEMP/filterenv"
+          "$RUNNER_TEMP/filterenv/bin/pip" install git-filter-repo==2.47.0
+          "$RUNNER_TEMP/filterenv/bin/git-filter-repo" --sensitive-data-removal --invert-paths --path "$target" --force > "$RUNNER_TEMP/filter.log" 2>&1
+          test "$(git rev-parse HEAD^{tree})" = "$tree"
+          test -z "$(git log --all --format=%H -- "$target")"
+          echo "CHECK PASSED: all current files unchanged"
+          if [ "$APPLY" = "true" ]; then
+            git remote add origin "$url"
+            git push --force-with-lease=refs/heads/main:"$old" origin HEAD:refs/heads/main
+            echo "HISTORY CLEANED"
+          else
+            echo "Test only. Nothing published."
+          fi
