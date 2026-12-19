@@ -1004,3 +1004,126 @@ document.addEventListener('visibilitychange',()=>{
 
 })();
 </script>
+<style>
+#home{width:100%;max-width:550px;height:auto;min-height:100dvh;margin:auto;background:#103622;padding-bottom:10px}
+#home[hidden],#home #design[hidden]{display:none}
+#home .mw-slice{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#home .mw-header{position:relative;aspect-ratio:1024/295}
+#home .live{font-family:Georgia,serif;background:#0b321f;color:#f6e6b9;line-height:1;text-align:center}
+#home #date{left:13%;top:0.6%;width:35%;height:12.5%;font-size:2.7vw}
+#home #greet{left:11%;top:15.5%;width:41%;height:25%;font-size:5.2vw;font-style:italic;white-space:nowrap}
+#home #clock{left:19%;top:82%;width:15%;height:15%;font-size:4vw}
+#home .mw-weather{left:75%;top:82%;width:20%;height:15%;font-size:3.8vw}
+#home .mw-countdown{display:flex;align-items:center;min-height:19vw;margin:1% 2.4%;border:2px solid #e6c46f;border-radius:20px;overflow:hidden;background:#092e1c;box-shadow:inset 0 0 0 1px #fff3b1}
+#home .mw-gifts{align-self:stretch;width:32%;position:relative}
+#home .mw-gifts svg{position:absolute;inset:0}
+#home .mw-counter-text{flex:1;text-align:center;font-family:Georgia,serif;color:#f8e1a3;font-size:4.7vw}
+#home #ny{font-size:7vw;font-weight:bold}
+#home .mw-countdown-icon{width:10%;margin-right:3%;aspect-ratio:1}
+#home .mw-space-heading{margin:1% 0;aspect-ratio:1024/58}
+#home .mw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:1% 2.4%}
+#home .mw-tile{min-width:0;padding:0;display:flex;flex-direction:column;overflow:hidden;aspect-ratio:1;border:2px solid #e9c66e;border-radius:16px;background:#123923;color:#17220f;font-family:Georgia,serif;font-weight:bold}
+#home .mw-tile-art,#home .mw-book-art{position:relative;width:100%;flex:1;min-height:0;overflow:hidden}
+#home .mw-tile-art svg,#home .mw-book-art svg{position:absolute;inset:0}
+#home .mw-tile-label{display:flex;justify-content:center;align-items:center;width:100%;min-height:25%;box-sizing:border-box;padding:3px;border-radius:12px;background:linear-gradient(120deg,#f9e9b9,#f2cf7d,#fae8b3);text-align:center;font-size:3.25vw;line-height:1.04}
+#home .mw-tile-0{grid-area:1/1}
+#home .mw-tile-1{grid-area:1/2}
+#home .mw-tile-2{grid-area:2/1}
+#home .mw-tile-3{grid-area:2/2}
+#home .mw-tile-4{grid-area:3/1}
+#home .mw-tile-6{grid-area:3/2}
+#home .mw-book{grid-area:1/3/4/4;aspect-ratio:auto}
+#home .mw-book .mw-tile-label{min-height:0;padding:8px 3px;font-size:3vw}
+#home .mw-pending{margin:2% 2.4%;border:2px solid #e9c66e;border-radius:16px;padding:3px;background:#123923}
+#home .mw-pending-head{position:relative;aspect-ratio:976/65}
+#home #pending{background:#f9efd8;color:#173820;border-radius:10px;padding:6px;min-height:16vw;max-height:16vw;overflow:auto;font-size:3.1vw}
+#home .mw-nav{position:relative;display:grid;grid-template-columns:repeat(4,1fr);aspect-ratio:980/122;margin:2% 2.4%}
+#home .mw-nav svg{position:absolute;inset:0}
+#home .mw-transparent{position:relative;padding:0;border:0;background:transparent;z-index:1}
+#home .mw-all{position:absolute;right:0;top:0;width:25%;height:100%}
+</style>
+
+<script>
+(function(){
+const src=$('design').getAttribute('src');
+function crop(id,x,y,w,h,mode='slice'){
+return `<svg class="mw-slice" viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMidYMid ${mode}">
+<defs><clipPath id="mwclip-${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>
+<image class="mw-source" width="1024" height="1536" clip-path="url(#mwclip-${id})"/>
+</svg>`;
+}
+function tile(i,label,x,y,w,h){
+return `<button class="mw-tile mw-tile-${i}" onclick="openPage(${i})">
+<span class="mw-tile-art">${crop('tile'+i,x,y,w,h)}</span>
+<span class="mw-tile-label">${label}</span>
+</button>`;
+}
+$('home').innerHTML=`
+<img id="design" alt="" hidden>
+<div class="mw-header">
+${crop('header',0,0,1024,295)}
+<div class="live" id="clock"></div>
+<div class="live" id="greet"></div>
+<div class="live" id="date"></div>
+<div class="live mw-weather">🌤 — °C</div>
+</div>
+
+<div class="mw-countdown">
+<span class="mw-gifts">${crop('gifts',522,307,224,105)}</span>
+<div class="mw-counter-text">
+<div id="ny"></div>
+<span>До Нового года</span>
+</div>
+<span class="mw-countdown-icon">${crop('gift',751,313,54,55,'meet')}</span>
+</div>
+
+<div class="mw-space-heading">
+${crop('heading',0,422,1024,58,'meet')}
+</div>
+
+<div class="mw-grid">
+${tile(0,'Мой день',34,494,300,139)}
+${tile(1,'Красота и тело',363,494,298,139)}
+${tile(2,'Духовный мир',689,494,300,139)}
+${tile(3,'Финансы',34,701,300,120)}
+${tile(4,'Дела и планы',363,701,298,120)}
+${tile(6,'Новый год',34,894,300,122)}
+
+<button class="mw-tile mw-book" onclick="openPage(5)">
+<span class="mw-book-art">
+${crop('book',736,701,207,310,'meet')}
+</span>
+<span class="mw-tile-label">Сказки Волшебного леса</span>
+</button>
+</div>
+
+<section class="mw-pending">
+<div class="mw-pending-head">
+${crop('pending',24,1094,976,65)}
+<button class="mw-transparent mw-all" aria-label="Все дела" onclick="openPage(0)"></button>
+</div>
+<div id="pending"></div>
+</section>
+
+<nav class="mw-nav">
+${crop('nav',22,1354,980,122,'meet')}
+<button class="mw-transparent" aria-label="Главная" onclick="home()"></button>
+<button class="mw-transparent" aria-label="ИИ-помощник" onclick="openPage(8)"></button>
+<button class="mw-transparent" aria-label="Напоминания" onclick="openPage(9)"></button>
+<button class="mw-transparent" aria-label="Настройки" onclick="openPage(10)"></button>
+</nav>`;
+
+showDesign=function(source){
+$('design').src=source;
+document.querySelectorAll('#home .mw-source').forEach(el=>{
+el.setAttribute('href',source);
+el.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',source);
+});
+$('setup').hidden=true;
+$('home').hidden=false;
+};
+if(src)showDesign(src);
+refresh();
+if(typeof updateWeather==='function')updateWeather();
+})();
+</script>
